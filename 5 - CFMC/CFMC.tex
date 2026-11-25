@@ -4,9 +4,11 @@
 
 \usepackage{CFMC}
 
+\newcommand\spine{\mathsf s}
+
 %==================================================================================================== FRONTMATTER
 
-\title{The Concurrent Machine Calculus}
+\title{The Communicating Machine Calculus}
 
 \author{Ugo {Dal Lago}}{University of Bologna, Italy \and INRIA Sophia Antipolis, France}{ugo.dallago@unibo.it}{https://orcid.org/0000-0001-9200-070X}{}
 
@@ -29,37 +31,57 @@
 \maketitle
 
 \begin{abstract}
-We consider concurrency in the FMC.
+We consider communicating concurrency in the FMC.
 \end{abstract}
 
-We have primitive the following primitives: locations $a,b,c,\dots$ and sets of locations $A,B,C,\dots$, and variables $x,y,z,\dots$.
+We have the following primitives: variables $x,y,z,\dots$, locations $a,b,c,\dots$, and sets of locations $A,B,C,\dots$.
 
-\begin{definition}[Concurrent Machine Calculus]
-The terms of the Concurrent Machine Calculus (CMC) are given by the following grammar.
+\begin{definition}[Communicating Machine Calculus]
+The terms of the Communicating Machine Calculus (CMC) are given by the following grammar.
 \[
 	\term{M,N} ~\coloneqq~ 
-	\term x       ~\mid~
-	\term{a<x>.M} ~\mid~ 
-	\term{a[N].M} ~\mid~
-	\term{[N]a.M} ~\mid~
-	\term{M || N} ~\mid~
-	\term{*}      ~\mid~
+	\term x         ~\mid~
+	\term{a<x>.M}   ~\mid~ 
+	\term{a[N].M}   ~\mid~
+	\term{[N]a.M}   ~\mid~
+	\term{M A||B N} ~\mid~
+	\term{*}        ~\mid~
 	\term{nab.M}
 \]
-The constructs are: a \emph{variable} $\term x$, a \emph{pop} $\term{a<x>.M}$ which binds the variable $x$ in $\term M$, a \emph{send} $\term{a[N].M}$, a \emph{push} $\term{[N]a.M}$, a \emph{parallel composition} or \emph{pooling} $\term{M || N}$, a \emph{skip} $\term *$, and a \emph{new channel} $\term{nab.M}$ which binds $a$ and $b$ in $\term M$.
+The constructs are: a \emph{variable} $\term x$, a \emph{pop} $\term{a<x>.M}$ which binds the variable $x$ in $\term M$, a \emph{send} $\term{a[N].M}$, a \emph{push} $\term{[N]a.M}$, a \emph{parallel composition} or \emph{pool} $\term{M A||B N}$ where $A\cap B=\varnothing$, a \emph{skip} $\term *$, and a \emph{new channel} $\term{nab.M}$ which binds $a$ and $b$ in $\term M$.
 \end{definition}
 
-Both bound locations and 
+Both bound variables and bound locations may be alpha-converted.
+
+
+
+\newcommand\stepX[6]{
+\begin{array}{@{(\,}l@{\,,\,(}l@{\,,\,}r@{\,|\,X\,)\,)}}
+#1 & #2 & \term{#3}\\ \hline #4 & #5 & \term{#6}
+\end{array}
+}
 
 \begin{definition}[The machine]
 % Terms should be location-closed
-
+A \emph{state} of the machine is a pair $(C,X)$ where:
+\begin{itemize}
+	\item $C=a_1b_1~\dots~a_nb_n$ is a set of \emph{channels}, pairs of locations $ab$ modulo commutativity $ab=ba$, 
+	\item $X= S_{A_1},\term{M_1}|\dots|S_{A_n},\term{M_n}$ is a \emph{thread pool}, a set of pairs of a term $\term M$ and a memory $S_A$, where $A_i\cap A_j=\varnothing$,
+	\item $S_A=\{S_a\mid a\in A)$ is a \emph{memory}, a family of stacks $S_a$ indexed in the set of locations $A$, and
+	\item $S=\term{M_n\dots M_1}$ is a \emph{stack}, a sequence of terms with the top to the right.
+\end{itemize}
+The \emph{transitions} of the machine are as follows. 
+\[
+\stepX
+  C {S_A\,S_a}           {[N]a.M} 
+  C {S_A\,(S\,\term N)_a}      M
+\]
 \end{definition}
 
 
-\begin{definition}[Routing]
-The \emph{CMC with routing} replaces the parallel composition construct $\term{M || N}$ with an annotated version $\term{M A||B N}$ where $A\cap B=\varnothing$.
-\end{definition}
+%\begin{definition}[Routing]
+%The \emph{CMC with routing} replaces the parallel composition construct $\term{M || N}$ with an annotated version $\term{M A||B N}$ where $A\cap B=\varnothing$.
+%\end{definition}
 
 \begin{definition}[Reduction]
 The reduction rules are the following, where we omit the symmetric cases for $\term{M A||B N}$ and $\term{nab.M}$ in the last six rules.
@@ -69,9 +91,9 @@ The reduction rules are the following, where we omit the symmetric cases for $\t
 \\[3pt] \text{push/pop}  & \term{[N]b.a<x>.M}     &~\rw~ \term{a<x>.[N]b.M} & (a\neq b,~x\notin\fv N)
 \\[3pt] \text{push/send} & \term{[N]b.a[P].M}     &~\rw~ \term{a[P].[N]b.M} & (a\neq b)
 %\\[3pt] \text{terminate} & \term{* A||B M}        &~\rw~ \term{M}
-\\[3pt] \text{send/pool} & \term{[P]a.(N A||B M)} &~\rw~ \term{([P]a.N) A||B M} & (a\in A)
-\\[3pt] \text{pool/push} & \term{(a[P].N) A||B M} &~\rw~ \term{a[P].(N A||B M)} & (a\in A)
-\\[3pt] \text{bounce}    & \term{nab.a[N].M}      &~\rw~ \term{nab.[N]b.M}
+\\[3pt] \text{push/pool} & \term{[P]a.(N A||B M)} &~\rw~ \term{([P]a.N) A||B M} & (a\in A)
+\\[3pt] \text{pool/send} & \term{(a[P].N) A||B M} &~\rw~ \term{a[P].(N A||B M)} & (a\in A)
+\\[3pt] \text{turn}      & \term{nab.a[N].M}      &~\rw~ \term{nab.[N]b.M}
 \\[3pt] \text{new/send}  & \term{nab.c[N].M}      &~\rw~ \term{c[N].nab.M} & (a,b\neq c)
 \\[3pt] \text{push/new}  & \term{[N]c.nab.M}      &~\rw~ \term{nab.[N]c.M} & (a,b\neq c)
 \\[3pt] \text{pool/new}  & \term{(nab.N) A||B M}  &~\rw~ \term{nab.(N A||B M)} & (a,b\notin A\cup B)
@@ -79,6 +101,41 @@ The reduction rules are the following, where we omit the symmetric cases for $\t
 \]
 \emph{Reduction} $\rw$ closes the reduction rules under all contexts. \emph{Spine reduction} $\rw_\spine$ closes the reduction rules under all contexts except argument position, i.e.\ it does not reduce in $\term N$ in push $\term{[N]a.M}$ and send $\term{a[N].M}$.
 \end{definition}
+
+
+Comments on the reduction rules. The reduction system is based on the push and send constructs traversing the term to eventually match up with a pop. A minimal successful communication is as follows, where $a\in A,~b\in B$.
+\[
+\begin{array}{r@{}l@{\qquad}l}	
+	\term{nab.((a[P].M) A||B (b<x>.N))} 
+	    &~\rw~\term{nab.a[P].(M A||B (b<x>.N))} & \text{(pool/send)}
+\\[3pt] &~\rw~\term{nab.[P]b.(M A||B (b<x>.N))} & \text{(turn)}
+\\[3pt] &~\rw~\term{nab.(M A||B ([P]b.b<x>.N))} & \text{(push/pool)}
+\\[3pt] &~\rw~\term{nab.(M A||B \{P/x\}N)}      & \text{(beta)}
+\end{array}
+\] 
+The pop construct may not likewise traverse the term: we may not extrude $\term{M A||B (b<x>.N)}$ to $\term{b<x>.(M A||B N)}$, even without capturing in $\term M$. For the example above, that would lead to the following term, where the intended communication fails.
+\[
+\term{nab.b<x>.a[P].(M A||B N)}
+\]
+The term is deadlocked: it awaits a message on $b$, which it is due to send from $a$ only later. Recovering this communication, while technically feasible with modifications to the calculus, would be undesirable, as it breaks the notion of sequentiality inherent in the prefixing construct.
+%Aside, one might recover this situation by introducing an inverse construct $\term{<x>a.M}$ to $\term{a<x>.M}$, with the following reductions.
+%\[
+%\begin{array}{r@{}l@{\qquad}l}
+%	    \term{nab.b<x>.M}  &~\rw~ \term{nab.<x>a.M}
+%\\[3pt] \term{<x>a.a[N].M} &~\rw~ \term{\{N/x\}M} & (x\notin\fv N)
+%\end{array}
+%\]
+
+The annotation of a pool $\term{M A||B N}$ with the routing information $A$ and $B$ is essential for confluent reduction. Without it, as $\term{M || N}$, we would not know which thread to direct a push to:
+\[
+	\term{[P]a.(M || N)} \quad\rw\quad \term{([P]a.M) || N} \quad\text{or}\quad\term{M || ([P]a.N)}
+\]
+Likewise, for sending from a pool, without annotation both threads could send on the same location, leading to a non-deterministic order of sent data:
+\[
+	\term{(a[P].M) || (a[Q].N)} \quad\rw^*\quad \term{a[P].a[Q].(M || N)} \quad\text{or}\quad \term{a[Q].a[P].(M || N)}
+\]
+
+
 
 \begin{conjecture}[Spine reduction simulates the machine]
 

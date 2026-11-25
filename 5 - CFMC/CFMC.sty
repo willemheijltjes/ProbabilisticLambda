@@ -331,26 +331,26 @@
 
 %========== MACHINE
 
-\newcommand\hole{\{\}}
+%\newcommand\hole{\{\}}
 \newcommand\e\varepsilon
 \newcommand\eval{{\Downarrow}}
 
-\newcommand\step[4]{%
-\begin{array}{@{(~}l@{~,~}r@{~)}}%
-#1 & \term {#2}%
-\\\hline%
-#3 & \term{#4}%
-\end{array}%
-}
-\newcommand\run{\@ifstar\run@text\run@math}
-\newcommand\run@text[4]{(#1,\term{#2})\eval(#3,\term{#4})}
-\newcommand\run@math[4]{%
-\begin{array}{@{(~}l@{~,~}r@{~)}}%
-#1 & \term {#2}%
-\\\hline\hline\rule[-5pt]{0pt}{15pt}%
-#3 & \term{#4}%
-\end{array}%
-}
+%\newcommand\step[4]{%
+%\begin{array}{@{(~}l@{~,~}r@{~)}}%
+%#1 & \term {#2}%
+%\\\hline%
+%#3 & \term{#4}%
+%\end{array}%
+%}
+%\newcommand\run{\@ifstar\run@text\run@math}
+%\newcommand\run@text[4]{(#1,\term{#2})\eval(#3,\term{#4})}
+%\newcommand\run@math[4]{%
+%\begin{array}{@{(~}l@{~,~}r@{~)}}%
+%#1 & \term {#2}%
+%\\\hline\hline\rule[-5pt]{0pt}{15pt}%
+%#3 & \term{#4}%
+%\end{array}%
+%}
 
 
 %========== TYPING RULE NAMES
