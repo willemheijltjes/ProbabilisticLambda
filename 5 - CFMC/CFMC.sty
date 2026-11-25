@@ -1,13 +1,7 @@
 
 %============================================================ PACKAGES
 
-\usepackage[T1]{fontenc}
-\usepackage{charter}
-
-\usepackage[margin=2cm]{geometry}
-
 \usepackage{amssymb,amsthm,amsmath}
-\usepackage{accents}
 \usepackage{proof}
 \usepackage{xargs}
 \usepackage{xcolor}
@@ -20,26 +14,26 @@
 %========== GENERAL LAYOUT
 
 % Theorems
-\theoremstyle{definition}
-\newtheorem{definition}{Definition}
-%%%
-\theoremstyle{plain}
-\newtheorem{conjecture} [definition]{Conjecture}
-\newtheorem{corollary}  [definition]{Corollary}
-\newtheorem{example}    [definition]{Example}
-\newtheorem{lemma}      [definition]{Lemma}
-\newtheorem{proposition}[definition]{Proposition}
-\newtheorem{theorem}    [definition]{Theorem}
-%%%
-%\newtheorem*{remark}{Remark}
-\newenvironment{thmenv}[1]{%
-	\let\innerthmenv\undefined%
-	\let\endinnerthmenv\undefined%
-	\newtheorem*{innerthmenv}{#1}%
-	\begin{innerthmenv}%
-}{
-	\end{innerthmenv}%
-}
+%\theoremstyle{definition}
+%\newtheorem{definition}{Definition}
+%%%%
+%\theoremstyle{plain}
+%\newtheorem{conjecture} [definition]{Conjecture}
+%\newtheorem{corollary}  [definition]{Corollary}
+%\newtheorem{example}    [definition]{Example}
+%\newtheorem{lemma}      [definition]{Lemma}
+%\newtheorem{proposition}[definition]{Proposition}
+%\newtheorem{theorem}    [definition]{Theorem}
+%%%%
+%%\newtheorem*{remark}{Remark}
+%\newenvironment{thmenv}[1]{%
+%	\let\innerthmenv\undefined%
+%	\let\endinnerthmenv\undefined%
+%	\newtheorem*{innerthmenv}{#1}%
+%	\begin{innerthmenv}%
+%}{
+%	\end{innerthmenv}%
+%}
 
 %========== COLOURS
 
@@ -150,18 +144,6 @@
 \newcommand\fv[1]{\mathsf{fv}(\term{#1})}
 \newcommand\fl[1]{\mathsf{fl}(\term{#1})}
 
-%========== Vectors
-
-\newcommand\rvecup[1]{\accentset{\rightharpoonup}{#1}}
-\newcommand\lvecup[1]{\accentset{\leftharpoonup}{#1}}
-
-\newcommand\Rvecup[1]{%
-\tikz[baseline=(n.base)]{\node[inner sep=0pt,outer sep=0pt](n){$#1\vphantom($};\draw[arrows={->[harpoon]}](n.north west)--(n.north east);}%
-}
-\newcommand\Lvecup[1]{%
-\tikz[baseline=(n.base)]{\node[inner sep=0pt,outer sep=0pt](n){$#1\vphantom($};\draw[arrows={->[harpoon,swap]}](n.north east)--(n.north west);}%
-}
-
 
 %========== Sequents
 
@@ -188,8 +170,7 @@
   %
   \ifx#1_\let\type@loop\type@sub\else%
   \ifx#1^\let\type@loop\type@sup\else%
-  \ifx#1!\let\type@loop\type@rvec\else%
-  \ifx#1?\let\type@loop\type@lvec\else%
+  \ifx#1!\let\type@loop\type@vec\else%
   %
   \ifx#1.\let\type@loop\type@dot\else%
   \ifx#1>{\kern1pt\smallbin\Rightarrow\kern1pt}\else%
@@ -201,15 +182,14 @@
   \typevar{#1}%
   %
   \fi\fi\fi\fi%
-  \fi\fi\fi\fi%
+  \fi\fi\fi%
   \fi\fi\fi%
   \fi\fi%
   \type@loop%
 }
 \newcommand\type@sub[1]{_{#1}\type@start}
 \newcommand\type@sup[1]{^{{\type@sup@color #1}}\type@start}
-\newcommand\type@rvec[1]{\vec@space\rvecup{\typevar{#1}\vec@space}\type@start}
-\newcommand\type@lvec[1]{\vec@space\lvecup{\typevar{#1}\vec@space}\type@start}
+\newcommand\type@vec[1]{\vec@space\overline{\typevar{#1}\vec@space}\type@start}
 \newcommand\type@bar{\@ifnextchar-{~{\black\vdash}~\seq@discard}{|\type@start}}
 \newcommand\type@dot{\@ifnextchar.{{\dots}\type@gobble}{\kern1pt{\cdot}\kern1pt\type@start}}
 \newcommand\type@escape[1]{#1\type@start}

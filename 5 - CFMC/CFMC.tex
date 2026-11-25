@@ -1,21 +1,41 @@
-\documentclass{article}
+\documentclass[a4paper,UKenglish,cleveref,autoref,thm-restate]{lipics-v2021}
 
-\usepackage[T1]{fontenc}
-\usepackage{charter}
-
-\usepackage[margin=2cm]{geometry}
-
-\usepackage{amssymb,amsthm,amsmath}
-\usepackage{accents}
-\usepackage{proof}
-\usepackage{xargs}
-\usepackage{xcolor}
+\nolinenumbers
 
 \usepackage{CFMC}
 
+%==================================================================================================== FRONTMATTER
+
+\title{The Concurrent Machine Calculus}
+
+\author{Ugo {Dal Lago}}{University of Bologna, Italy \and INRIA Sophia Antipolis, France}{ugo.dallago@unibo.it}{https://orcid.org/0000-0001-9200-070X}{}
+
+\author{Willem Heijltjes}{University of Bath, United Kingdom \and \url{http://willem.heijltj.es}}{w.b.heijltjes@bath.ac.uk}{https://orcid.org/0009-0001-8941-1150}{}
+
+\authorrunning{U. Dal Lago and W. Heijltjes}
+
+\Copyright{Ugo Dal Lago and Willem Heijltjes}
+
+% ACM 1998: F.4.1
+\ccsdesc[500]{Theory of computation~Lambda calculus} 
+
+\keywords{lambda-calculus, concurrency}
+
+
+%==================================================================================================== DOCUMENT
+
 \begin{document}
 
-Untyped:
+\maketitle
+
+\begin{abstract}
+We consider concurrency in the FMC.
+\end{abstract}
+
+We have primitive the following primitives: locations $a,b,c,\dots$ and sets of locations $A,B,C,\dots$, and variables $x,y,z,\dots$.
+
+\begin{definition}[Concurrent Machine Calculus]
+The terms of the Concurrent Machine Calculus (CMC) are given by the following grammar.
 \[
 	\term{M,N} ~\coloneqq~ 
 	\term x       ~\mid~
@@ -23,21 +43,46 @@ Untyped:
 	\term{a[N].M} ~\mid~
 	\term{[N]a.M} ~\mid~
 	\term{M || N} ~\mid~
-	\term{o}      ~\mid~
+	\term{*}      ~\mid~
 	\term{nab.M}
 \]
+The constructs are: a \emph{variable} $\term x$, a \emph{pop} $\term{a<x>.M}$ which binds the variable $x$ in $\term M$, a \emph{send} $\term{a[N].M}$, a \emph{push} $\term{[N]a.M}$, a \emph{parallel composition} or \emph{pooling} $\term{M || N}$, a \emph{skip} $\term *$, and a \emph{new channel} $\term{nab.M}$ which binds $a$ and $b$ in $\term M$.
+\end{definition}
 
-Annotated:
+Both bound locations and 
+
+\begin{definition}[The machine]
+% Terms should be location-closed
+
+\end{definition}
+
+
+\begin{definition}[Routing]
+The \emph{CMC with routing} replaces the parallel composition construct $\term{M || N}$ with an annotated version $\term{M A||B N}$ where $A\cap B=\varnothing$.
+\end{definition}
+
+\begin{definition}[Reduction]
+The reduction rules are the following, where we omit the symmetric cases for $\term{M A||B N}$ and $\term{nab.M}$ in the last six rules.
 \[
-	\term{M,N} ~\coloneqq~ 
-	\term x       ~\mid~
-	\term{a<x>.M} ~\mid~ 
-	\term{a[N].M} ~\mid~
-	\term{[N]a.M} ~\mid~
-	\term{M A||B N} ~\mid~
-	\term{o}      ~\mid~
-	\term{nab.M}
+\begin{array}{l@{\qquad}r@{}l@{\qquad}l}
+        \text{beta}      & \term{[N]a.a<x>.M}     &~\rw~ \term{\{N/a\}M}
+\\[3pt] \text{push/pop}  & \term{[N]b.a<x>.M}     &~\rw~ \term{a<x>.[N]b.M} & (a\neq b,~x\notin\fv N)
+\\[3pt] \text{push/send} & \term{[N]b.a[P].M}     &~\rw~ \term{a[P].[N]b.M} & (a\neq b)
+%\\[3pt] \text{terminate} & \term{* A||B M}        &~\rw~ \term{M}
+\\[3pt] \text{send/pool} & \term{[P]a.(N A||B M)} &~\rw~ \term{([P]a.N) A||B M} & (a\in A)
+\\[3pt] \text{pool/push} & \term{(a[P].N) A||B M} &~\rw~ \term{a[P].(N A||B M)} & (a\in A)
+\\[3pt] \text{bounce}    & \term{nab.a[N].M}      &~\rw~ \term{nab.[N]b.M}
+\\[3pt] \text{new/send}  & \term{nab.c[N].M}      &~\rw~ \term{c[N].nab.M} & (a,b\neq c)
+\\[3pt] \text{push/new}  & \term{[N]c.nab.M}      &~\rw~ \term{nab.[N]c.M} & (a,b\neq c)
+\\[3pt] \text{pool/new}  & \term{(nab.N) A||B M}  &~\rw~ \term{nab.(N A||B M)} & (a,b\notin A\cup B)
+\end{array}
 \]
+\emph{Reduction} $\rw$ closes the reduction rules under all contexts. \emph{Spine reduction} $\rw_\spine$ closes the reduction rules under all contexts except argument position, i.e.\ it does not reduce in $\term N$ in push $\term{[N]a.M}$ and send $\term{a[N].M}$.
+\end{definition}
+
+\begin{conjecture}[Spine reduction simulates the machine]
+
+\end{conjecture}
 
 Types:
 \[
@@ -45,9 +90,23 @@ Types:
 	\type{s,t}  &~\coloneqq~\type{!p_A}
 \\	\type{!p_A} &~\coloneqq~\{\type{!p_a} \mid a\in A\}
 \\  \type{!p}   &~\coloneqq~\type{p_1..p_n}
-\\  \type{p}    &~\colondqq~\type{+t} \mid \type{-t}
+\\  \type{p}    &~\coloneqq~\type{+t} \mid \type{-t}
 \end{aligned}
 \]
 
 
 \end{document}
+%====================================================================================================
+
+
+
+
+
+
+
+
+
+
+
+
+
