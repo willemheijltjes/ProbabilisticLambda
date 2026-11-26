@@ -34,54 +34,118 @@
 We consider communicating concurrency in the FMC.
 \end{abstract}
 
+%---------------------------------------------------------------------------------------------------- CMC
+
+\section{The Communicating Machine Calculus}
+
 We have the following primitives: variables $x,y,z,\dots$, locations $a,b,c,\dots$, and sets of locations $A,B,C,\dots$.
 
 \begin{definition}[Communicating Machine Calculus]
 The terms of the Communicating Machine Calculus (CMC) are given by the following grammar.
 \[
 	\term{M,N} ~\coloneqq~ 
-	\term x         ~\mid~
-	\term{a<x>.M}   ~\mid~ 
-	\term{a[N].M}   ~\mid~
-	\term{[N]a.M}   ~\mid~
-	\term{M A||B N} ~\mid~
-	\term{*}        ~\mid~
+	\term x       ~\mid~
+	\term{a<x>.M} ~\mid~ 
+	\term{a[N].M} ~\mid~
+	\term{[N]a.M} ~\mid~
+	\term{M || N} ~\mid~
+	\term{o}      ~\mid~
 	\term{nab.M}
 \]
-The constructs are: a \emph{variable} $\term x$, a \emph{pop} $\term{a<x>.M}$ which binds the variable $x$ in $\term M$, a \emph{send} $\term{a[N].M}$, a \emph{push} $\term{[N]a.M}$, a \emph{parallel composition} or \emph{pool} $\term{M A||B N}$ where $A\cap B=\varnothing$, a \emph{skip} $\term *$, and a \emph{new channel} $\term{nab.M}$ which binds $a$ and $b$ in $\term M$.
+The constructs are: a \emph{variable} $\term x$, a \emph{pop} $\term{a<x>.M}$ which binds the variable $x$ in $\term M$, a \emph{send} $\term{a[N].M}$, a \emph{push} $\term{[N]a.M}$, a \emph{parallel composition} or \emph{pool} $\term{M || N}$, an \emph{end} $\term o$, and a \emph{new channel} $\term{nab.M}$ which binds $a$ and $b$ in $\term M$.
 \end{definition}
 
-Both bound variables and bound locations may be alpha-converted.
+Both bound variables and bound locations may be alpha-converted. Capture-avoiding substitution of the term $\term N$ for the variable $\term x$ in $\term M$ is written $\term{\{N/x\}M}$.
 
 
 
-\newcommand\stepX[6]{
-\begin{array}{@{(\,}l@{\,,\,(}l@{\,,\,}r@{\,|\,X\,)\,)}}
-#1 & #2 & \term{#3}\\ \hline #4 & #5 & \term{#6}
+\newcommand\step[6]{
+\begin{array}{@{(\,}l@{\,,\,}l@{\,,\,}r@{\,)}}
+#1 & #2 & #3\\ \hline #4 & #5 & #6
 \end{array}
 }
+\newcommand\stepX[6]{\step{#1}{#2}{\term{#3}\,|\,X}{#4}{#5}{\term{#6}\,|\,X}}
+
 
 \begin{definition}[The machine]
 % Terms should be location-closed
-A \emph{state} of the machine is a pair $(C,X)$ where:
+A \emph{state} of the machine is a triple $(C,S_A,X)$ where:
 \begin{itemize}
-	\item $C=a_1b_1~\dots~a_nb_n$ is a set of \emph{channels}, pairs of locations $ab$ modulo commutativity $ab=ba$, 
-	\item $X= S_{A_1},\term{M_1}|\dots|S_{A_n},\term{M_n}$ is a \emph{thread pool}, a set of pairs of a term $\term M$ and a memory $S_A$, where $A_i\cap A_j=\varnothing$,
-	\item $S_A=\{S_a\mid a\in A)$ is a \emph{memory}, a family of stacks $S_a$ indexed in the set of locations $A$, and
-	\item $S=\term{M_n\dots M_1}$ is a \emph{stack}, a sequence of terms with the top to the right.
+	\item $C=a_1b_1~\dots~a_nb_n$ is a set of locations $|C|=\{a_1,\dots,a_n,b_1,\dots,b_n\}$ partitioned into \emph{channels}, unordered pairs $ab=ba$;
+	\item $S_A=\{S_a\mid a\in A)$ is a \emph{memory}, a family of stacks $S_a$ indexed in the set of locations $A$;
+	\item $S=\term{M_1}\dots\term{M_n}$ is a \emph{stack}, a sequence of terms, with $\e$ the empty stack; and
+	\item $X=\term{M_1}|\dots|\term{M_n}$ is a \emph{thread pool}, a multiset of terms $\term M$.
 \end{itemize}
 The \emph{transitions} of the machine are as follows. 
 \[
-\stepX
-  C {S_A\,S_a}           {[N]a.M} 
-  C {S_A\,(S\,\term N)_a}      M
+\begin{array}{@{}lccr@{}}
+    \text{push} &
+    \stepX
+      C {S_A~S_a}           {[N]a.M} 
+      C {S_A~(S\,\term N)_a}      M
+&
+    \step
+      {C} {S_A}       {\term{M || N}\,|\,X}
+      {C} {S_A} {\term M\,|\,\term N\,|\,X}
+    & \text{split}
+\\ \\
+    \text{pop} &
+    \stepX
+      C {S_A~(S\,\term N)_a}{a<x>.M}
+      C {S_A~S_a}           {{N/x}M}
+&
+    \step
+      {C} {S_A} {\term o\,|\,X}
+      {C} {S_A}              X  
+    & \text{end}
+\\ \\
+    \text{send} & 
+    \stepX
+      {C~ab} {S_A~\e_a~S_b}           {a[N].M}
+      {C~ab} {S_A~\e_a~(\term N\,S)_b}      M
+&
+    \stepX
+      {C}    {S_A}           {nab.M}
+      {C~ab} {S_A~\e_a~\e_b}      M
+      & (a,b\notin A)~~\text{new}
+\\ \\
+\end{array}
 \]
 \end{definition}
+
+
+A \emph{run} of the machine is a sequence of steps written with a double line. A run \emph{for} a term $\term M$ is one starting with no channels,  empty memory, and only $\term M$ in its thread pool. A run is \emph{successful} if it terminates with only a single \emph{end} term $\term{*}$ in its thread pool. A successful run for $\term M$ is then as below.
+\[
+\steps{
+
+}
+\]
+
+
+%---------------------------------------------------------------------------------------------------- Types
+
+\section{Types}
+
+Types:
+\[
+\begin{aligned}
+	\type{s,t}  &~\coloneqq~\type{!p_A => !t_A}
+\\	\type{!p_A} &~\coloneqq~\{\type{!p_a} \mid a\in A\}
+\\  \type{!p}   &~\coloneqq~\type{p_1..p_n}
+\\  \type{p}    &~\coloneqq~\type{+t} \mid \type{-t}
+\end{aligned}
+\]
+
+
 
 
 %\begin{definition}[Routing]
 %The \emph{CMC with routing} replaces the parallel composition construct $\term{M || N}$ with an annotated version $\term{M A||B N}$ where $A\cap B=\varnothing$.
 %\end{definition}
+
+%---------------------------------------------------------------------------------------------------- Types
+
+\section{Reduction}
 
 \begin{definition}[Reduction]
 The reduction rules are the following, where we omit the symmetric cases for $\term{M A||B N}$ and $\term{nab.M}$ in the last six rules.
@@ -140,16 +204,6 @@ Likewise, for sending from a pool, without annotation both threads could send on
 \begin{conjecture}[Spine reduction simulates the machine]
 
 \end{conjecture}
-
-Types:
-\[
-\begin{aligned}
-	\type{s,t}  &~\coloneqq~\type{!p_A}
-\\	\type{!p_A} &~\coloneqq~\{\type{!p_a} \mid a\in A\}
-\\  \type{!p}   &~\coloneqq~\type{p_1..p_n}
-\\  \type{p}    &~\coloneqq~\type{+t} \mid \type{-t}
-\end{aligned}
-\]
 
 
 \end{document}
