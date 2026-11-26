@@ -149,7 +149,11 @@
 
 \newcommand\seq@discard[1]{\seq@start}
 \newcommand\seq@comma{\@ifnextchar,{{\black,\dots,}~\seq@discard}{{\black,}~\seq@start}}
-
+\newcommand\seq@bar[1]{%
+  \ifx#1-~{\black\vdash}~\else%
+  \ifx#1|{\,\color@term\|}\,\else%
+  \fi\fi%
+  \seq@start #1}
 
 %========== Types
 
@@ -166,34 +170,30 @@
   \ifx#1\@end\let\type@loop\type@end\else%
   \ifx#1`\let\type@loop\type@escape\else%
   \ifx#1,\let\type@loop\seq@comma\else%
-  \ifx#1|\let\type@loop\type@bar\else%
+  \ifx#1|\let\type@loop\seq@bar\else%
   %
   \ifx#1_\let\type@loop\type@sub\else%
   \ifx#1^\let\type@loop\type@sup\else%
   \ifx#1!\let\type@loop\type@vec\else%
   %
   \ifx#1.\let\type@loop\type@dot\else%
-  \ifx#1>{\kern1pt\smallbin\Rightarrow\kern1pt}\else%
+  \ifx#1=\let\type@loop\type@eq\else%
   \ifx#1-\dualsign\else%
-  %
-  \ifx#1A\!_A\else%
-  \ifx#1B\!_B\else%
   %
   \typevar{#1}%
   %
   \fi\fi\fi\fi%
   \fi\fi\fi%
   \fi\fi\fi%
-  \fi\fi%
   \type@loop%
 }
 \newcommand\type@sub[1]{_{#1}\type@start}
 \newcommand\type@sup[1]{^{{\type@sup@color #1}}\type@start}
 \newcommand\type@vec[1]{\vec@space\overline{\typevar{#1}\vec@space}\type@start}
-\newcommand\type@bar{\@ifnextchar-{~{\black\vdash}~\seq@discard}{|\type@start}}
-\newcommand\type@dot{\@ifnextchar.{{\dots}\type@gobble}{\kern1pt{\cdot}\kern1pt\type@start}}
+\newcommand\type@dot{\@ifnextchar.{{\dots}\type@discard}{\kern1pt{\cdot}\kern1pt\type@start}}
+\newcommand\type@eq{\@ifnextchar>{\kern1pt\smallbin\Rightarrow\kern1pt\type@discard}{=\type@start}}
 \newcommand\type@escape[1]{#1\type@start}
-\newcommand\type@gobble[1]{\color@type\let\type@loop\type@next\type@loop}
+\newcommand\type@discard[1]{\type@start}
 \newcommand\type@end{\uncolored}
 
 %========== Type variables
@@ -231,7 +231,7 @@
   %
   \ifx#1,\let\term@loop\seq@comma\else%
   \ifx#1:\let\term@loop\term@colon\else%
-  \ifx#1|\let\term@loop\term@bar\else%
+  \ifx#1|\let\term@loop\seq@bar\else%
   %
   \ifx#1_\let\term@loop\term@sub\else%
   \ifx#1^\let\term@loop\term@sup\else%
@@ -250,8 +250,6 @@
   \ifx#1=\kern1pt{\smallbin=}\kern1pt\else%
   \ifx#1G{{\black\Gamma}}\else%
   \ifx#1D{{\black\Delta}}\else%
-  \ifx#1A\let\term@loop\term@channelsA\else%
-  \ifx#1B\let\term@loop\term@channelsB\else%
   %
   \ifx#1-{\dualsign}\else%
   %
@@ -260,7 +258,7 @@
   \fi\fi\fi%
   \fi\fi\fi\fi%
   \fi\fi\fi\fi\fi\fi\fi%
-  \fi\fi\fi\fi\fi\fi%
+  \fi\fi\fi\fi%
   \fi%
   \term@loop%
 }
@@ -276,13 +274,8 @@
 \newcommand\term@rvec[1]{\rvecup{#1}\term@start}
 \newcommand\term@lvec[1]{\lvecup{#1}\term@start}
 % bar
-\newcommand\term@bar[1]{%
-  \ifx#1-~{\black\vdash}~\else%
-  \ifx#1|\,\|\,%
-  \fi\fi%
-  \term@start}
-\newcommand\term@channelsA[3]{\,{_A}{\|}{_{#3}}\,\term@start}
-\newcommand\term@channelsB[3]{\,{_B}{\|}{_{#3}}\,\term@start}
+%\newcommand\term@channelsA[3]{\,{_A}{\|}{_{#3}}\,\term@start}
+%\newcommand\term@channelsB[3]{\,{_B}{\|}{_{#3}}\,\term@start}
 
 
 %========== FMC PROGRAMMING

@@ -49,10 +49,10 @@ The terms of the Communicating Machine Calculus (CMC) are given by the following
 	\term{a[N].M} ~\mid~
 	\term{[N]a.M} ~\mid~
 	\term{M || N} ~\mid~
-	\term{o}      ~\mid~
+	\term{*}      ~\mid~
 	\term{nab.M}
 \]
-The constructs are: a \emph{variable} $\term x$, a \emph{pop} $\term{a<x>.M}$ which binds the variable $x$ in $\term M$, a \emph{send} $\term{a[N].M}$, a \emph{push} $\term{[N]a.M}$, a \emph{parallel composition} or \emph{pool} $\term{M || N}$, an \emph{end} $\term o$, and a \emph{new channel} $\term{nab.M}$ which binds $a$ and $b$ in $\term M$.
+The constructs are: a \emph{variable} $\term x$, a \emph{pop} $\term{a<x>.M}$ which binds the variable $x$ in $\term M$, a \emph{send} $\term{a[N].M}$, a \emph{push} $\term{[N]a.M}$, a \emph{parallel composition} or \emph{pool} $\term{M || N}$, a \emph{skip} $\term *$, and a \emph{new channel} $\term{nab.M}$ which binds $a$ and $b$ in $\term M$.
 \end{definition}
 
 Both bound variables and bound locations may be alpha-converted. Capture-avoiding substitution of the term $\term N$ for the variable $\term x$ in $\term M$ is written $\term{\{N/x\}M}$.
@@ -65,10 +65,14 @@ Both bound variables and bound locations may be alpha-converted. Capture-avoidin
 \end{array}
 }
 \newcommand\stepX[6]{\step{#1}{#2}{\term{#3}\,|\,X}{#4}{#5}{\term{#6}\,|\,X}}
-
+\newcommand\dline{\hline\hline\rule[-5pt]{0pt}{15pt}}
+\newcommand\steps[6]{
+\begin{array}{@{(\,}l@{\,,\,}l@{\,,\,}r@{\,)}}
+#1 & #2 & #3\\ \dline #4 & #5 & #6
+\end{array}
+}
 
 \begin{definition}[The machine]
-% Terms should be location-closed
 A \emph{state} of the machine is a triple $(C,S_A,X)$ where:
 \begin{itemize}
 	\item $C=a_1b_1~\dots~a_nb_n$ is a set of locations $|C|=\{a_1,\dots,a_n,b_1,\dots,b_n\}$ partitioned into \emph{channels}, unordered pairs $ab=ba$;
@@ -95,9 +99,9 @@ The \emph{transitions} of the machine are as follows.
       C {S_A~S_a}           {{N/x}M}
 &
     \step
-      {C} {S_A} {\term o\,|\,X}
+      {C} {S_A} {\term *\,|\,X}
       {C} {S_A}              X  
-    & \text{end}
+    & \text{skip}
 \\ \\
     \text{send} & 
     \stepX
@@ -114,36 +118,42 @@ The \emph{transitions} of the machine are as follows.
 \end{definition}
 
 
-A \emph{run} of the machine is a sequence of steps written with a double line. A run \emph{for} a term $\term M$ is one starting with no channels,  empty memory, and only $\term M$ in its thread pool. A run is \emph{successful} if it terminates with only a single \emph{end} term $\term{*}$ in its thread pool. A successful run for $\term M$ is then as below.
+A \emph{run} of the machine is a sequence of steps written with a double line. A run \emph{for} a term $\term M$ is one starting with no channels, the empty memory $\e_A$ for some set of locations $A$, and only $\term M$ in its thread pool. A run is \emph{successful} if it terminates with only a single \emph{skip} term $\term{*}$. A successful run for $\term M$ is then as below, for some set of channels $C$ and memories $S_A$ and $T_{|C|}$.
 \[
-\steps{
-
-}
+\steps{\varnothing}{\e_A}{\term{M}}{C}{S_{A\cup|C|}}{\term*}
 \]
 
+%---------------------------------------------------------------------------------------------------- Local memory
 
-%---------------------------------------------------------------------------------------------------- Types
+\section{Routing, or local memory}
 
-\section{Types}
+We will consider a minimal typing discipline that renders the machine 1-1 confluent: any two (distinct) machine steps converge in a single step.
 
-Types:
+\begin{definition}[Local CMC]
+The \emph{local CMC} annotates the terms in the parallel composition construct with sets of locations as $\term{M : A || N : B}$ with the requirement that $A\cap B=\varnothing$. The machine likewise annotates terms in the thread pool as $X=\term{M_1:A_1}|\dots|\term{M_n:A_n}$ with the requirement that $A_i\cap A_j=\varnothing$ whenever $i\neq j$. The \emph{push}, \emph{pop}, and \emph{send} steps for $\term{[N]a.M:A}$, $\term{a<x>.M:A}$, and $\term{a[N].M:A}$ require that $a\in A$, and the \emph{split} step becomes as follows.
 \[
-\begin{aligned}
-	\type{s,t}  &~\coloneqq~\type{!p_A => !t_A}
-\\	\type{!p_A} &~\coloneqq~\{\type{!p_a} \mid a\in A\}
-\\  \type{!p}   &~\coloneqq~\type{p_1..p_n}
-\\  \type{p}    &~\coloneqq~\type{+t} \mid \type{-t}
-\end{aligned}
+\step
+      {C} {S_A}       {\term{(M :A || N : B|) : C}\,|\,X}
+      {C} {S_A} {\term{M : A\cap C}\,|\,\term{N : B\cap C} \,|\,X}
 \]
+\end{definition}
+
+The annotation of threads with disjoint sets of locations means that any stack $S_a$ in the memory of a machine state belongs to at most one thread. This gives a model with local memory, as opposed to the shared memory of the untyped calculus, with communication only by message passing. We proceed by showing that the local model is essentially deterministic.
+
+\begin{proposition}[The local machine is deterministic]
+
+\[
+\begin{tikzpicture}
+	
+\end{tikzpicture}
+\]
+\end{proposition}
+
+\end{document}
 
 
 
-
-%\begin{definition}[Routing]
-%The \emph{CMC with routing} replaces the parallel composition construct $\term{M || N}$ with an annotated version $\term{M A||B N}$ where $A\cap B=\varnothing$.
-%\end{definition}
-
-%---------------------------------------------------------------------------------------------------- Types
+%---------------------------------------------------------------------------------------------------- Reduction
 
 \section{Reduction}
 
@@ -154,13 +164,13 @@ The reduction rules are the following, where we omit the symmetric cases for $\t
         \text{beta}      & \term{[N]a.a<x>.M}     &~\rw~ \term{\{N/a\}M}
 \\[3pt] \text{push/pop}  & \term{[N]b.a<x>.M}     &~\rw~ \term{a<x>.[N]b.M} & (a\neq b,~x\notin\fv N)
 \\[3pt] \text{push/send} & \term{[N]b.a[P].M}     &~\rw~ \term{a[P].[N]b.M} & (a\neq b)
-%\\[3pt] \text{terminate} & \term{* A||B M}        &~\rw~ \term{M}
-\\[3pt] \text{push/pool} & \term{[P]a.(N A||B M)} &~\rw~ \term{([P]a.N) A||B M} & (a\in A)
-\\[3pt] \text{pool/send} & \term{(a[P].N) A||B M} &~\rw~ \term{a[P].(N A||B M)} & (a\in A)
+\\[3pt] \text{terminate} & \term{* : A|| M : B}   &~\rw~ \term{M}
+\\[3pt] \text{push/pool} & \term{[P]a.(N:A || M:B)} &~\rw~ \term{([P]a.N):A || M:B} & (a\in A)
+\\[3pt] \text{pool/send} & \term{(a[P].N):A || M:B} &~\rw~ \term{a[P].(N:A || M:B)} & (a\in A)
 \\[3pt] \text{turn}      & \term{nab.a[N].M}      &~\rw~ \term{nab.[N]b.M}
 \\[3pt] \text{new/send}  & \term{nab.c[N].M}      &~\rw~ \term{c[N].nab.M} & (a,b\neq c)
 \\[3pt] \text{push/new}  & \term{[N]c.nab.M}      &~\rw~ \term{nab.[N]c.M} & (a,b\neq c)
-\\[3pt] \text{pool/new}  & \term{(nab.N) A||B M}  &~\rw~ \term{nab.(N A||B M)} & (a,b\notin A\cup B)
+\\[3pt] \text{pool/new}  & \term{(nab.N):A || M:B}  &~\rw~ \term{nab.(N:A || M:B)} & (a,b\notin A\cup B)
 \end{array}
 \]
 \emph{Reduction} $\rw$ closes the reduction rules under all contexts. \emph{Spine reduction} $\rw_\spine$ closes the reduction rules under all contexts except argument position, i.e.\ it does not reduce in $\term N$ in push $\term{[N]a.M}$ and send $\term{a[N].M}$.
@@ -204,6 +214,24 @@ Likewise, for sending from a pool, without annotation both threads could send on
 \begin{conjecture}[Spine reduction simulates the machine]
 
 \end{conjecture}
+
+
+%---------------------------------------------------------------------------------------------------- Types
+
+\section{Types}
+
+Types:
+\[
+\begin{aligned}
+	\type{s,t}  &~\coloneqq~\type{!p_A => !t_A}
+\\	\type{!p_A} &~\coloneqq~\{\type{!p_a} \mid a\in A\}
+\\  \type{!p}   &~\coloneqq~\type{p_1..p_n}
+\\  \type{p}    &~\coloneqq~\type{+t} \mid \type{-t}
+\end{aligned}
+\]
+
+
+
 
 
 \end{document}
