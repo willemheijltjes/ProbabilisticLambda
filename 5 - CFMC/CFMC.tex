@@ -118,9 +118,9 @@ The \emph{transitions} of the machine are as follows.
 \end{definition}
 
 
-A \emph{run} of the machine is a sequence of steps written with a double line. A run \emph{for} a term $\term M$ is one starting with no channels, the empty memory $\e_A$ for some set of locations $A$, and only $\term M$ in its thread pool. A run is \emph{successful} if it terminates with only a single \emph{skip} term $\term{*}$. A successful run for $\term M$ is then as below, for some set of channels $C$ and memories $S_A$ and $T_{|C|}$.
+A \emph{run} of the machine is a sequence of steps written with a double line. A run \emph{for} a term $\term M$ is one starting with no channels, the empty memory $\e_A$ for some set of locations $A$, and only $\term M$ in its thread pool. A run is \emph{successful} if it terminates with only a single \emph{skip} term $\term{*}$. A successful run for $\term M$ is then as below, for some set of channels $C$ and memories $S_A$ and $T_{|C|}$. The memory $S_A$, on the \emph{free} locations $A$, holds the return values of the computation; the memory $
 \[
-\steps{\varnothing}{\e_A}{\term{M}}{C}{S_{A\cup|C|}}{\term*}
+\steps{\varnothing}{\e_A}{\term{M}}{C}{S_A~T_{|C|}}{\term*}
 \]
 
 %---------------------------------------------------------------------------------------------------- Local memory
