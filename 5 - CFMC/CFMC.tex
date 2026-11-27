@@ -55,7 +55,7 @@ The terms of the Communicating Machine Calculus (CMC) are given by the following
 The constructs are: a \emph{variable} $\term x$, a \emph{pop} $\term{a<x>.M}$ which binds the variable $x$ in $\term M$, a \emph{send} $\term{a[N].M}$, a \emph{push} $\term{[N]a.M}$, a \emph{parallel composition} or \emph{pool} $\term{M || N}$, a \emph{skip} $\term *$, and a \emph{new channel} $\term{nab.M}$ which binds $a$ and $b$ in $\term M$.
 \end{definition}
 
-Both bound variables and bound locations may be alpha-converted. Capture-avoiding substitution of the term $\term N$ for the variable $\term x$ in $\term M$ is written $\term{\{N/x\}M}$.
+Both bound variables and bound locations may be alpha-converted. Substitution of the term $\term N$ for the variable $\term x$ in $\term M$ is written $\term{\{N/x\}M}$, and is capture-avoiding with respect to both variables in $\term{a<x>.M}$ and locations in $\term{nab.M}$.
 
 
 
@@ -73,14 +73,14 @@ Both bound variables and bound locations may be alpha-converted. Capture-avoidin
 }
 
 \begin{definition}[The machine]
-A \emph{state} of the machine is a triple $(C,S_A,X)$ where:
+A \emph{state} $r,s,t,u$ of the machine is a triple $s=(C,S_A,X)$ where:
 \begin{itemize}
 	\item $C=a_1b_1~\dots~a_nb_n$ is a set of locations $|C|=\{a_1,\dots,a_n,b_1,\dots,b_n\}$ partitioned into \emph{channels}, unordered pairs $ab=ba$;
-	\item $S_A=\{S_a\mid a\in A)$ is a \emph{memory}, a family of stacks $S_a$ indexed in the set of locations $A$;
+	\item $S_A=\{S_a\mid a\in A)$ is a \emph{memory}, a family of stacks $S_a$ indexed in the set of locations $A$ where $|C|\subseteq A$ (there is at least a stack for the locations in each channel);
 	\item $S=\term{M_1}\dots\term{M_n}$ is a \emph{stack}, a sequence of terms, with $\e$ the empty stack; and
 	\item $X=\term{M_1}|\dots|\term{M_n}$ is a \emph{thread pool}, a multiset of terms $\term M$.
 \end{itemize}
-The \emph{transitions} of the machine are as follows. 
+The channels $C$ are binders for the locations $|C|$, and states are considered modulo alpha-equivalence of bound locations. The \emph{transitions} of the machine are as follows. 
 \[
 \begin{array}{@{}lccr@{}}
     \text{push} &
@@ -95,8 +95,8 @@ The \emph{transitions} of the machine are as follows.
 \\ \\
     \text{pop} &
     \stepX
-      C {S_A~(S\,\term N)_a}{a<x>.M}
-      C {S_A~S_a}           {{N/x}M}
+      C {S_A~(S\,\term N)_a}  {a<x>.M}
+      C {S_A~S_a}           {\{N/x\}M}
 &
     \step
       {C} {S_A} {\term *\,|\,X}
@@ -118,7 +118,7 @@ The \emph{transitions} of the machine are as follows.
 \end{definition}
 
 
-A \emph{run} of the machine is a sequence of steps written with a double line. A run \emph{for} a term $\term M$ is one starting with no channels, the empty memory $\e_A$ for some set of locations $A$, and only $\term M$ in its thread pool. A run is \emph{successful} if it terminates with only a single \emph{skip} term $\term{*}$. A successful run for $\term M$ is then as below, for some set of channels $C$ and memories $S_A$ and $T_{|C|}$. The memory $S_A$, on the \emph{free} locations $A$, holds the return values of the computation; the memory $
+We write machine steps also as $s\mapsto t$. A \emph{run} of the machine is a sequence of steps $s\mapsto^*t$, written also with a double line as below. A run \emph{for} a term $\term M$ is one starting with no channels, the empty memory $\e_A$ for some set of locations $A$, and only $\term M$ in its thread pool. A run is \emph{successful} if it terminates with only a single \emph{skip} term $\term{*}$. A successful run for $\term M$ is then as below, for some set of channels $C$ and memories $S_A$ and $T_{|C|}$. The memory $S_A$, on the \emph{free} locations $A$, holds the return values of the computation; the memory $T_{|C|}$, since it on bound locations (by the channels $C$) is not accessible externally, and should be considered \emph{garbage}.
 \[
 \steps{\varnothing}{\e_A}{\term{M}}{C}{S_A~T_{|C|}}{\term*}
 \]
@@ -127,27 +127,35 @@ A \emph{run} of the machine is a sequence of steps written with a double line. A
 
 \section{Routing, or local memory}
 
-We will consider a minimal typing discipline that renders the machine 1-1 confluent: any two (distinct) machine steps converge in a single step.
+We will consider a minimal typing discipline that renders the machine deterministic, by which we mean \emph{1-1 confluent}: any two (distinct) machine steps converge in a single step.
 
 \begin{definition}[Local CMC]
-The \emph{local CMC} annotates the terms in the parallel composition construct with sets of locations as $\term{M : A || N : B}$ with the requirement that $A\cap B=\varnothing$. The machine likewise annotates terms in the thread pool as $X=\term{M_1:A_1}|\dots|\term{M_n:A_n}$ with the requirement that $A_i\cap A_j=\varnothing$ whenever $i\neq j$. The \emph{push}, \emph{pop}, and \emph{send} steps for $\term{[N]a.M:A}$, $\term{a<x>.M:A}$, and $\term{a[N].M:A}$ require that $a\in A$, and the \emph{split} step becomes as follows.
+The \emph{local CMC} annotates the terms in the parallel composition construct with sets of locations as $\term{M : A || N : B}$ with the requirement that $A\cap B=\varnothing$. For the machine, in a state $(C,S_A,X)$ the terms in the thread pool are likewise typed as $X=\term{M_1:B_1}|\dots|\term{M_n:B_n}$ with the requirements that $B_i\subseteq A$ and $B_i\cap B_j=\varnothing$ whenever $i\neq j$. The \emph{push}, \emph{pop}, and \emph{send} steps for $\term{[N]a.M:A}$, $\term{a<x>.M:A}$, and $\term{a[N].M:A}$ require that $a\in A$, and the \emph{split} and \emph{new} steps become as follows.
 \[
 \step
-      {C} {S_A}       {\term{(M :A || N : B|) : C}\,|\,X}
-      {C} {S_A} {\term{M : A\cap C}\,|\,\term{N : B\cap C} \,|\,X}
+      {C} {S_A}       {\term{(M :B || N : C|) : D}\,|\,X}
+      {C} {S_A} {\term{M : B\cap D}\,|\,\term{N : C\cap D} \,|\,X}
+\qquad      
+\stepX
+      {C}    {S_A}           {nab.M : B}
+      {C~ab} {S_A~\e_a~\e_b}     {M : B\cup\{a`,b\}}
+\quad
+	(a,b\notin A)
 \]
 \end{definition}
 
-The annotation of threads with disjoint sets of locations means that any stack $S_a$ in the memory of a machine state belongs to at most one thread. This gives a model with local memory, as opposed to the shared memory of the untyped calculus, with communication only by message passing. We proceed by showing that the local model is essentially deterministic.
+The annotation of threads with disjoint sets of locations means that any stack $S_a$ in the memory of a machine state belongs to at most one thread. This gives a model with local memory, as opposed to the shared memory of the untyped calculus, with communication only by message passing. One may also view the type annotation on a parallel composition as \emph{routing} information, indicating to which thread a value is sent.
 
 \begin{proposition}[The local machine is deterministic]
-
-\[
-\begin{tikzpicture}
-	
-\end{tikzpicture}
-\]
+If $r\mapsfrom s\mapsto t$ and $r\neq t$ then there is a state $u$ such that $r\mapsto u \mapsfrom t$.
 \end{proposition}
+
+\begin{proof}
+Since for each thread there is only one machine transition, the critical pairs are generated by steps on distinct threads. The \emph{split} and \emph{skip} steps do not touch the memory or channels, and commute with all other steps. The \emph{new} step introduces new channels and stacks, but since it does not affect existing ones it commutes with all other steps. The \emph{push} and \emph{pop} steps affect only their own location, and since push and pop steps on other threads must use distinct locations, these commute. Finally, the ony non-trivial case is the \emph{send} step, which may affect a stack outside its thread. It commutes with a \emph{pop} as shown below, with a \emph{push} in a similar way, and with another \emph{send} step since two channels must use four distinct locations.
+\[
+\step
+\]
+\end{proof}
 
 \end{document}
 
