@@ -36,6 +36,12 @@
 
 \begin{document}
 
+\[
+\possign a\negsign b^{\possign c}_{x^{\possign y}}
+\]
+
+\end{document}
+
 \maketitle
 
 \begin{abstract}
@@ -130,6 +136,51 @@ We write machine steps also as $s\stepto t$. A \emph{run} of the machine is a se
 \[
 \steps{\varnothing}{\e_A}{\term{M}}{C}{S_A~T_{|C|}}{\term*}
 \]
+
+
+
+%---------------------------------------------------------------------------------------------------- Types
+
+\section{Types}
+
+\newcommand\locs[1]{\lfloor\type{#1}\rfloor}
+\newcommand\run[1]{\llbracket\type{#1}\rrbracket}
+\newcommand\runlocs[2]{\run{#1}^{\locs{#2}}}
+\newcommand\isdual{\bowtie}
+
+Types:
+\[
+\begin{aligned}
+	\type{s,t}  &~\coloneqq~\type{f_1..f_n}
+\\	\type{f,g}  &~\coloneqq~\type{a(p_1..p_n)}~\mid~\type{f * g}~\mid~\type{f ? g} \qquad \text{where }\locs f\cap\locs g=\varnothing
+\\  \type{p}    &~\coloneqq~\type{+t} \mid \type{-t}
+\end{aligned}
+\]
+\[
+\qquad \locs{a(!p)} = a\qquad \locs{f * g} = \locs{f ? g} = \locs f\,\locs g
+\]
+
+\begin{lemma}
+If $\term{G |- M:t}$ then $\term M\in\run{G |- t}$.
+\end{lemma}
+
+\begin{proof}
+\begin{itemize}
+	\item Case: \emph{new channels}
+\[
+	\infer{\term{G |- n`{\black\locs f}`{\black\locs g}.M : t}}{\term{G |- M: f*g~t} & \type f\isdual\type g}
+\]
+
+\end{itemize}
+
+\end{proof}
+
+
+
+\end{document}
+%====================================================================================================
+
+
 
 %---------------------------------------------------------------------------------------------------- Local memory
 
@@ -372,29 +423,6 @@ Since the readback steps only create spine contexts, if $\term M\rws_\spine N$ a
 
 
 \end{proof}
-
-
-
-%---------------------------------------------------------------------------------------------------- Types
-
-\section{Types}
-
-Types:
-\[
-\begin{aligned}
-	\type{s,t}  &~\coloneqq~\type{!p_A => !t_A}
-\\	\type{!p_A} &~\coloneqq~\{\type{!p_a} \mid a\in A\}
-\\  \type{!p}   &~\coloneqq~\type{p_1..p_n}
-\\  \type{p}    &~\coloneqq~\type{+t} \mid \type{-t}
-\end{aligned}
-\]
-
-
-
-
-
-\end{document}
-%====================================================================================================
 
 
 

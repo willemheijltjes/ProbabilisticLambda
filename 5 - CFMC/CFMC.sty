@@ -107,8 +107,8 @@
 \newcommand\Bi{\smallbin\Leftrightarrow}
 \newcommand\Fr{\smallbin\Leftarrow}
 
-\newcommand\minus{\smallbin-}
-\newcommand\plus{\smallbin+}
+\newcommand\minus{\mathop{\smallbin-}}
+\newcommand\plus{\mathop{\smallbin+}}
 
 \newcommand\parr{\smallbin.}
 \newcommand\tensor{\smallbin\otimes}
@@ -130,13 +130,19 @@
 \newcommand\B{B}
 
 %\newcommand\dualsign{\scalebox{0.5}[1.0]{$-$}}
-\newcommand\dual[1]{\dualsign #1}
+\newcommand\dual[1]{\negsign #1}
 
-\newcommand\dualsign{\mathchoice%
-	{\tikz[baseline] \draw[cap=round,line width=.5pt] (0,.5ex)--(2.5pt,.5ex);\kern1pt}%
-	{\tikz[baseline] \draw[cap=round,line width=.5pt] (0,.5ex)--(2.5pt,.5ex);\kern1pt}%
-	{\tikz[baseline] \draw[cap=round,line width=.4pt] (0,.35ex)--(2pt,.35ex);\kern.8pt}%
-	{\tikz[baseline] \draw[cap=round,line width=.3pt] (0,.25ex)--(1.5pt,.25ex);\kern.5pt}%
+\newcommand\negsign{\mathchoice%
+	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) ;\kern1pt}%
+	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) ;\kern1pt}%
+	{\tikz[baseline=-0.35ex] \draw[cap=round,line width=.4pt] (0,0)--(2  pt,0) ;\kern.8pt}%
+	{\tikz[baseline=-0.25ex] \draw[cap=round,line width=.3pt] (0,0)--(1.5pt,0) ;\kern.5pt}%
+}
+\newcommand\possign{\mathchoice%
+	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) ;\kern1pt}%
+	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) ;\kern1pt}%
+	{\tikz[baseline=-0.35ex] \draw[cap=round,line width=.4pt] (0,0)--(2  pt,0) ;\kern.8pt}%
+	{\tikz[baseline=-0.25ex] \draw[cap=round,line width=.3pt] (0,0)--(1.5pt,0) ;\kern.5pt}%
 }
 
 %========== Free/bound variables
@@ -179,13 +185,18 @@
   %
   \ifx#1.\let\type@loop\type@dot\else%
   \ifx#1=\let\type@loop\type@eq\else%
-  \ifx#1-\dualsign\else%
+  %
+  \ifx#1*\tensor\else%
+  \ifx#1?\parr\else%
+  \ifx#1-\negsign\else%
+  \ifx#1+\possign\else%
   %
   \typevar{#1}%
   %
   \fi\fi\fi\fi%
   \fi\fi\fi%
-  \fi\fi\fi%
+  \fi\fi%
+  \fi\fi\fi\fi%
   \type@loop%
 }
 \newcommand\type@sub[1]{_{#1}\type@start}
