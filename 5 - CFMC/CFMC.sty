@@ -110,7 +110,7 @@
 \newcommand\minus{\mathop{\smallbin-}}
 \newcommand\plus{\mathop{\smallbin+}}
 
-\newcommand\parr{\smallbin.}
+\newcommand\parr{\mathbin{\rotatebox[origin=c]{180}{$\smallbin\&$}}}
 \newcommand\tensor{\smallbin\otimes}
 
 \newcommand\bul{{\smallbin\bullet}}
@@ -133,16 +133,16 @@
 \newcommand\dual[1]{\negsign #1}
 
 \newcommand\negsign{\mathchoice%
-	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) ;\kern1pt}%
-	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) ;\kern1pt}%
-	{\tikz[baseline=-0.35ex] \draw[cap=round,line width=.4pt] (0,0)--(2  pt,0) ;\kern.8pt}%
-	{\tikz[baseline=-0.25ex] \draw[cap=round,line width=.3pt] (0,0)--(1.5pt,0) ;\kern.5pt}%
+	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) ;}%
+	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) ;}%
+	{\tikz[baseline=-0.35ex] \draw[cap=round,line width=.4pt] (0,0)--(2  pt,0) ;}%
+	{\tikz[baseline=-0.25ex] \draw[cap=round,line width=.3pt] (0,0)--(1.5pt,0) ;}%
 }
 \newcommand\possign{\mathchoice%
-	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) ;\kern1pt}%
-	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) ;\kern1pt}%
-	{\tikz[baseline=-0.35ex] \draw[cap=round,line width=.4pt] (0,0)--(2  pt,0) ;\kern.8pt}%
-	{\tikz[baseline=-0.25ex] \draw[cap=round,line width=.3pt] (0,0)--(1.5pt,0) ;\kern.5pt}%
+	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) (1.25pt,-1.25pt)--(1.25pt,1.25pt);}%
+	{\tikz[baseline=-0.5ex]  \draw[cap=round,line width=.5pt] (0,0)--(2.5pt,0) (1.25pt,-1.25pt)--(1.25pt,1.25pt);}%
+	{\tikz[baseline=-0.35ex] \draw[cap=round,line width=.4pt] (0,0)--(2  pt,0) (1pt,-1pt)--(1pt,1pt);}%
+	{\tikz[baseline=-0.25ex] \draw[cap=round,line width=.3pt] (0,0)--(1.5pt,0) (0.75pt,-0.75pt)--(0.75pt,0.75pt);}%
 }
 
 %========== Free/bound variables
@@ -159,8 +159,9 @@
 \newcommand\seq@bar[1]{%
   \ifx#1-~{\black\vdash}~\else%
   \ifx#1|{\,\color@term\|}\,\else%
+  \seq@start#1\@end%
   \fi\fi%
-  \seq@start #1}
+  \seq@start}
 
 %========== Types
 
@@ -191,12 +192,16 @@
   \ifx#1-\negsign\else%
   \ifx#1+\possign\else%
   %
+  \ifx#1G{{\black\Gamma}}\else%
+  \ifx#1D{{\black\Delta}}\else%
+  %
   \typevar{#1}%
   %
   \fi\fi\fi\fi%
   \fi\fi\fi%
   \fi\fi%
   \fi\fi\fi\fi%
+  \fi\fi%
   \type@loop%
 }
 \newcommand\type@sub[1]{_{#1}\type@start}
@@ -214,6 +219,8 @@
 \newcommand\typevar@start{\let\typevar@loop\typevar@next\typevar@loop}
 \newcommand\typevar@next[1]{%
   \ifx#1\relax\let\typevar@loop\typevar@end\else%
+  \ifx#1f\phi\else%
+  \ifx#1g\psi\else%
   \ifx#1p\pi\else%
   \ifx#1q\varphi\else%
   \ifx#1r\rho\else%
@@ -222,7 +229,7 @@
   \ifx#1u\upsilon\else%
   \ifx#1w\omega\else%
   #1%
-  \fi\fi\fi\fi\fi\fi\fi\fi%
+  \fi\fi\fi\fi\fi\fi\fi\fi\fi\fi%
   \typevar@loop%
 }
 \newcommand\typevar@end{}
@@ -247,8 +254,7 @@
   %
   \ifx#1_\let\term@loop\term@sub\else%
   \ifx#1^\let\term@loop\term@sup\else%
-  \ifx#1?\let\term@loop\term@lvec\else%
-  \ifx#1!\let\term@loop\term@rvec\else%
+  \ifx#1!\let\term@loop\term@vec\else%
   %
   \ifx#1*\star\else%
   \ifx#1o\bul\else%
@@ -263,15 +269,12 @@
   \ifx#1G{{\black\Gamma}}\else%
   \ifx#1D{{\black\Delta}}\else%
   %
-  \ifx#1-{\dualsign}\else%
-  %
   #1
   \fi\fi\fi%
   \fi\fi\fi%
-  \fi\fi\fi\fi%
+  \fi\fi\fi%
   \fi\fi\fi\fi\fi\fi\fi%
   \fi\fi\fi\fi%
-  \fi%
   \term@loop%
 }
 \newcommand\term@end{\color{black}\uncolored}
@@ -283,8 +286,7 @@
 \newcommand\term@sub[1]{_{#1}\term@start}
 \newcommand\term@sup[1]{^{#1}\term@start}
 % vectors
-\newcommand\term@rvec[1]{\rvecup{#1}\term@start}
-\newcommand\term@lvec[1]{\lvecup{#1}\term@start}
+\newcommand\term@vec[1]{\rvecup{#1}\term@start}
 % bar
 %\newcommand\term@channelsA[3]{\,{_A}{\|}{_{#3}}\,\term@start}
 %\newcommand\term@channelsB[3]{\,{_B}{\|}{_{#3}}\,\term@start}

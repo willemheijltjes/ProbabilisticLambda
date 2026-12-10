@@ -36,11 +36,6 @@
 
 \begin{document}
 
-\[
-\possign a\negsign b^{\possign c}_{x^{\possign y}}
-\]
-
-\end{document}
 
 \maketitle
 
@@ -145,8 +140,10 @@ We write machine steps also as $s\stepto t$. A \emph{run} of the machine is a se
 
 \newcommand\locs[1]{\lfloor\type{#1}\rfloor}
 \newcommand\run[1]{\llbracket\type{#1}\rrbracket}
-\newcommand\runlocs[2]{\run{#1}^{\locs{#2}}}
-\newcommand\isdual{\bowtie}
+\newcommand\runlocal[2]{\run{#1}^{\type{#2}}}
+\newcommand\runterm[1]{\run{#1}^{\mathsf t}}
+\newcommand\runst  [1]{\run{#1}^{\mathsf m}}
+\newcommand\isdual{\mathbin{\tikz \draw[line width=.5pt] (0,0)--(0,1ex)--(1ex,0)--(1ex,1ex)--cycle ;}}
 
 Types:
 \[
@@ -160,16 +157,128 @@ Types:
 \qquad \locs{a(!p)} = a\qquad \locs{f * g} = \locs{f ? g} = \locs f\,\locs g
 \]
 
-\begin{lemma}
-If $\term{G |- M:t}$ then $\term M\in\run{G |- t}$.
+\[
+\begin{array}{r@{}l}
+		       \runst{t}  &~=~ \left\{\begin{array}{ll} 
+		                               \{ s \mid \exists C.~s\,\eval\,(C,(\e)_{\locs t\cup C},\term *)\,\} & \text{if $\type t$ is empty}
+		                       \\[3pt] \bigcup_{\type{f}\in\type{t}}\runlocal{t}{f} & \text{otherwise}
+		                       \end{array}\right.
+\\[3pt]	\runlocal{t}{f?g} &~=~ \runlocal tf \cup \runlocal tg
+\\[3pt]	\runlocal{t}{f*g} &~=~ \runlocal tf \cap \runlocal tg
+\\[3pt] \runlocal{a(-s).t}{a(-s\,!p)} &~=~ \{ s \mid \forall\term N\in\runterm{s}.\,[N]a\cdot s\in\runst t\}
+\\[3pt] \runlocal{a(+s).t}{a(+s\,!p)} &~=~ \{ s \mid \exists\term N\in\runterm{s}.\,\exists t\in\runst t. s~\eval~a[N]\cdot t\}
+\\[3pt] \runlocal{t}{a(\e)}           &~=~ \varnothing
+\\[3pt] \runterm t       &~=~ \{ \term M \mid (\varnothing,(\e)_{\locs t},\term M)\in\runst t \}
+\\[3pt] \runterm{G}      &~=~ \{ \mu \mid \mu(x)\in\runterm{\Gamma(x)}\}
+\\[3pt] \runterm{G |- t} &~=~ \{ \term M \mid \forall \mu\in\runterm{G}.\,\term{\mu M}\in\runterm t\}
+\end{array}
+\]
+
+\newcommand\meval{\mathrel\Downarrow}
+
+\begin{lemma}[Upward machine closure]
+If $s\meval t$ and $t\in\runst{t}$ then $s\in\runst{t}$.
+\end{lemma}
+
+
+\begin{lemma}[Closure under cut]
+If $s\in\runst{f~s}$ and $t\in\runst{g~t}$ where $\type f\isdual\type g$ and $\locs{f~s}\cap\locs{g~t}=\varnothing$, then $\nu\locs f\locs g\cdot (s \| t)\in\runst{s~t}$.
 \end{lemma}
 
 \begin{proof}
-\begin{itemize}
-	\item Case: \emph{new channels}
+By induction on the size of $\type{f~s}$ and $\type{g~t}$. If both are empty, then by the definition of $\runst-$ we have
 \[
-	\infer{\term{G |- n`{\black\locs f}`{\black\locs g}.M : t}}{\term{G |- M: f*g~t} & \type f\isdual\type g}
+\begin{aligned}
+	s &~\meval~ (C,(\e)_{\locs{f~s}}\,(\e)_{|C|},\term *)
+\\	t &~\meval~ (D,(\e)_{\locs{g~t}}\,(\e)_{|D|},\term *)
+\end{aligned}
 \]
+for some channels $C$ and $D$ (which we may assume disjoint). By any interleaving of both runs and a final \emph{skip} step we have
+\[
+	\nu\locs f\locs g\cdot (s \| t) ~\meval~ (\locs f\,\locs g~C~D,(\e)_{\locs{f~s}}\,(\e)_{\locs{g~t}}\,(\e)_{|C|}\,(\e)_{|D|},\term *)
+\]
+and the statement follows.
+
+There are three remaining cases: $\type{f~s}$ is non-empty and $s\in\runlocal{f~s}{h}$ for some $\type h$ in $\type s$; or $\type{g~t}$ is non-empty and $t\in\runlocal{g~t}{h}$ for some $\type{h}$ in $\type{t}$; or both are non-empty and $s\in\runlocal{f~s}{f}$ and $t\in\runlocal{g~t}{g}$. We cover the first and third; the second is similar to the first.
+
+For the case $s\in\runlocal{f~s}{h}$ for some $\type h$ in $\type s$, we show by induction on $\type h$ that $\nu\locs f\locs g\cdot(s\|t)\in\runlocal{s\,t}{h}$.
+	
+\begin{itemize}
+	\item Sub-case $\type{h}=\type{h_1*h_2}$: we have $s\in\runlocal{(f~s}{h_1}\cap\runlocal{f~s}{h_2}$. It is immediate by the inductive hypothesis that $\nu\locs f\locs g\cdot(s\|t)\in\runlocal{s~t}{h_1}\cap\runlocal{s~t}{h_2}=\runlocal{s~t}{h}$.
+	\item Sub-case $\type{h}=\type{h_1?h_2}$: similar to the above.
+	\item Sub-case $\type{h}=\type{a(-r\,!p)}$: then $\type s=\type{a(-r).s'}$ for some $\type{s'}$ and
+\[
+	s \in \runlocal{a(-r).(f~s')}{a(-r\,!p)}~.
+\]
+By definition, for any $\term N\in\runterm{r}$ we have $[N]a\cdot s\in\runst{f~s'}$. We have 
+\[
+	[N]a\cdot \nu\locs f\locs g\cdot (s\|t)~=~\nu\locs f\locs g\cdot([N]a\cdot s~\|~t)~\in~\runst{s'~t}~,
+\]
+where the equation follows since $a\notin\locs{f}$, and the membership by the outer inductive hypothesis, since $\type{s'}$ is smaller than $\type s$. It then follows that $\nu\locs f\locs g\cdot(s\|t)\in \runlocal{a(-r).s'~t}{a(-r\,!p)}$ as required.
+
+	\item Sub-case $\type{h}=\type{a(+r\,!p)}$: then $\type s=\type{a(+r).s'}$ for some $\type{s'}$ and
+\[
+	s \in \runlocal{a(+r).(f~s')}{a(+r\,!p)}~.
+\]
+By definition then $s\meval a[N].s'$ for some term $\term N\in\runterm r$ and state $s'\in\runst{(f~s'}$. Then we have:
+\[
+	\nu\locs f\locs g\cdot(s\|t)~\eval~\nu\locs f\locs g\cdot(a[N]\cdot s'~\|~t)~=~a[N]\cdot \nu\locs f\locs g\cdot(s'\|t)
+\]
+where the equation follows since $a\notin\locs{f}$. By the inductive hypothesis, $\nu\locs f\locs g\cdot(s'\|t)\in\runst{s'~t}$, and hence $\nu\locs f\locs g\cdot(s\|t)\in\runst{s~t}$.
+\end{itemize}
+
+The remaining case is where $s\in\runlocal{f~s}{f}$ and $t\in\runlocal{g~t}{g'}$. We will show by induction on the size of the types that for dual subformulae $\type{f'}$ and $\type{g'}$ of $\type{f}$ and $\type{g}$, if $s\in\runlocal{f~s}{f'}$ and $t\in\runlocal{g~t}{g'}$ then $\nu\locs f\locs g\cdot(s\|t)\in\runst{s~t}$.
+
+\begin{itemize}
+	\item Sub-case $\type{f'}=\type{f_1?f_2}$: since $\type{f'}$ and $\type{g'}$ are dual, $\type{g'}=\type{g_1*g_2}$ where $\type{f_i}$ is dual to $\type{g_i}$ for $i\in\{1,2\}$. Then $s\in\runlocal{f~s}{f_i}$ for one of $i=1$ or $i=2$, and since $t\in\runlocal{g~t}{g_j}$ for both $j=1$ and $j=2$, by choosing $j=i$ the case follows by the inductive hypothesis.
+	\item Sub-case $\type{f'}=\type{f_1*f_2}$: as above.
+	\item Sub-case $\type{f'}=\type{a(+r\,!p)}$: then since $\type{f'}$ is dual to $\type{g'}$ we have $\type{g'}=\type{b(-r\,-!p)}$, while $\type{f~s}$ is of the form $\type{a(+r).s'}$ and $\type{g~t}$ of the form $\type{a(-r).t'}$. We have:
+\[
+	s \in \runlocal{a(+r)~s'}{a(+r\,!p)} \qquad
+	t \in \runlocal{b(-r)~t'}{b(-r\,-!p)}~.
+\]
+The first gives $s \meval a[N]\cdot s'$ where $s'\in\runst{s'}$. We then have the following machine evaluation:
+\[
+	\nu\locs f\locs g\cdot (a[N]\cdot s'~\|~t) \meval \nu\locs f\locs g\cdot (s'~\|~[N]b\cdot t)~=~t'~.
+\]
+Since $N\in\runterm r$ we have $[N]b\cdot t\in\runst{t'}$, and by the outer inductive hypothesis we have $t'\in\runst{s~t}$. Then since $\nu\locs f\locs g\cdot (s\|t)\eval t'$ also $\nu\locs f\locs g\cdot (s\|t)\in\runst{s~t}$ by Lemma~\ref{lem:upward}, as required.
+
+	\item Sub-case $\type{f'}=\type{a(-r\,!p)}$: as above.
+\end{itemize}
+
+\end{proof}
+
+
+\begin{lemma}[Typeability implies runnability]
+If $\term{G |- M:t}$ then $\term M\in\run{G |- t}$.
+\end{lemma}
+
+
+
+\begin{proof}
+\begin{itemize}
+	\item Case: \emph{cut}
+\[
+	\infer{\term{G |- n`{\black\locs f}`{\black\locs g}.M : t}}{\term{G |- M: (f*g)~t} && \type f\isdual\type g}
+\]
+Let $\mu\in\runterm{G}$ and $\term{M'}=\term{\mu M}$. We define the following states:
+\[
+\begin{array}{r@{}l}
+	r &~=~(\varnothing,(\e)_{\locs t},\term{M'})
+\\	s &~=~(\varnothing,(\e)_{\locs t},\term{n`{\locs f\,\locs g}.M'})
+\\	t &~=~(\locs f\,\locs g,(\e)_{\locs t},\term{M'})
+\end{array}
+\] 
+The inductive hypothesis gives $\term{M'}\in\runterm{(f*g)~t}$ and so $r\in\runst{(f*g)~t}$. We will show that $t\in\runst t$, which gives $s\in\runst t$ by Lemma~\ref{lem:upwards}, and hence $\term{n`{\locs f\,\locs g}.M'}\in\runterm{t}$ and $\term{n`{\locs f\,\locs g}.M}\in\runterm{G |- t}$. We proceed by induction on the total number of elements at the locations of $\type{(f*g)~t}$.
+
+If $\type{(f*g)~t}$ is empty, i.e.\ 
+
+We have $r\in\runlocal{(f*g)~t}{h}$ for some $\type h$ in $\type {(f*g)~t}$. This gives are two cases:
+\begin{itemize}
+	\item $\type h$ is in $\type t$. By induction on $\type h$ we show that if $\type h$ is a subformula of $\type t$ then $t\in\runlocal{t}{h}$. The cases $\type{h}=\type{h_1*h_2}$ and $\type{h}=\type{h_1?h_2}$ are immediate by the inductive hypothesis. The two cases where $\type{h}=\type{a(!p)}$ are as follows. If $\type t=\type{a(-s).t'}$ then given $\term N\in\runterm{s}$, since $[N]a\cdot r\in\runst{t}$ 
+\[
+\]
+\end{itemize}
 
 \end{itemize}
 
