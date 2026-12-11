@@ -148,14 +148,37 @@ We write machine steps also as $s\stepto t$. A \emph{run} of the machine is a se
 Types:
 \[
 \begin{aligned}
-	\type{s,t}  &~\coloneqq~\type{f_1..f_n}
-\\	\type{f,g}  &~\coloneqq~\type{a(p_1..p_n)}~\mid~\type{f * g}~\mid~\type{f ? g} \qquad \text{where }\locs f\cap\locs g=\varnothing
+	\type{s,t}  &~\coloneqq~\type{f_1..f_n} & \text{where }i\neq j \Longrightarrow \locs{f_i}\cap\locs{f_j}=\varnothing
+\\	\type{f,g}  &~\coloneqq~\type{a(p_1..p_n)}~\mid~\type{f * g}~\mid~\type{f ? g} & \text{where }\locs f\cap\locs g=\varnothing
 \\  \type{p}    &~\coloneqq~\type{+t} \mid \type{-t}
 \end{aligned}
 \]
 \[
-\qquad \locs{a(!p)} = a\qquad \locs{f * g} = \locs{f ? g} = \locs f\,\locs g
+\locs{a(!p)} = a\qquad \locs{f * g} = \locs{f ? g} = \locs f\,\locs g
 \]
+
+\[
+\infer{\term{G , x:t |- x:t}}{}
+\]
+\[
+\infer{\term{G |- a<x>.M : a(-s).t }}{\term{G , x:s |- M : t}}
+\]
+\[
+\infer{\term{G |- [N]a.M : t}}{\term{G |- N:s} && \term{G |- M : a(-s).t}}
+\]
+\[
+\infer{\term{G |- a[N].M : a(+s).t}}{\term{G |- N:s} && \term{G |- M:t}}
+\]
+\[
+\infer{\term{G |- * : \e}}{}
+\]
+\[
+\infer{}{\term{G |- M : s~f} && \term{G |- N : g~t} && \type f\isdual\type g}
+\]
+
+%---------------------------------------------------------------------------------------------------- Runnability
+
+\section{Runnability}
 
 \[
 \begin{array}{r@{}l}
