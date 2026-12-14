@@ -93,6 +93,8 @@
         \raisebox{-0.3ex}{$\m@th\cdot$}%
  {=}}}
 
+% Vectors
+\renewcommand\vec{\overline}
 
 %========== Logic
 
@@ -159,8 +161,9 @@
 \newcommand\seq@bar[1]{%
   \ifx#1-~{\black\vdash}~\else%
   \ifx#1|{\,\color@term\|}\,\else%
+  \ifx#1_\lfloor\else%
   \seq@start#1\@end%
-  \fi\fi%
+  \fi\fi\fi%
   \seq@start}
 
 %========== Types
@@ -222,7 +225,7 @@
   \ifx#1f\phi\else%
   \ifx#1g\psi\else%
   \ifx#1p\pi\else%
-  \ifx#1q\varphi\else%
+  \ifx#1q\varpi\else%
   \ifx#1r\rho\else%
   \ifx#1s\sigma\else%
   \ifx#1t\tau\else%
@@ -262,12 +265,15 @@
   \ifx#1n\nu\else%
   \ifx#1<\langle\else%
   \ifx#1>\rangle\else%
-  \ifx#1..\,\else%
+  \ifx#1.\let\term@loop\term@dot\else%
   %
   \ifx#1;\,{;}\,\else%
   \ifx#1=\kern1pt{\smallbin=}\kern1pt\else%
   \ifx#1G{{\black\Gamma}}\else%
   \ifx#1D{{\black\Delta}}\else%
+  %
+  \ifx#1f{\phi}\else%
+  \ifx#1g{\psi}\else%
   %
   #1
   \fi\fi\fi%
@@ -275,6 +281,7 @@
   \fi\fi\fi%
   \fi\fi\fi\fi\fi\fi\fi%
   \fi\fi\fi\fi%
+  \fi\fi%
   \term@loop%
 }
 \newcommand\term@end{\color{black}\uncolored}
@@ -283,13 +290,12 @@
 \newcommand\term@color[1]{\color{#1}\term@start}
 \newcommand\term@colon{\black\colon\type@start}
 % sub super
-\newcommand\term@sub[1]{_{#1}\term@start}
+\newcommand\term@sub{\@ifnextchar|{\rfloor\term@discard}{\term@sub@sub}}
+\newcommand\term@sub@sub[1]{_{#1}\term@start}
 \newcommand\term@sup[1]{^{#1}\term@start}
-% vectors
-\newcommand\term@vec[1]{\rvecup{#1}\term@start}
-% bar
-%\newcommand\term@channelsA[3]{\,{_A}{\|}{_{#3}}\,\term@start}
-%\newcommand\term@channelsB[3]{\,{_B}{\|}{_{#3}}\,\term@start}
+% ! . 
+\newcommand\term@vec[1]{\vec{#1}\term@start}
+\newcommand\term@dot{\@ifnextchar.{\dots\term@discard}{.\,\term@start}}
 
 
 %========== FMC PROGRAMMING

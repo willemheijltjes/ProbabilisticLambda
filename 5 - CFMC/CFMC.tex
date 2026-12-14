@@ -139,47 +139,115 @@ We write machine steps also as $s\stepto t$. A \emph{run} of the machine is a se
 \section{Types}
 
 \newcommand\locs[1]{\lfloor\type{#1}\rfloor}
-\newcommand\run[1]{\llbracket\type{#1}\rrbracket}
-\newcommand\runlocal[2]{\run{#1}^{\type{#2}}}
-\newcommand\runterm[1]{\run{#1}^{\mathsf t}}
-\newcommand\runst  [1]{\run{#1}^{\mathsf m}}
 \newcommand\isdual{\mathbin{\tikz \draw[line width=.5pt] (0,0)--(0,1ex)--(1ex,0)--(1ex,1ex)--cycle ;}}
 
 Types:
 \[
-\begin{aligned}
-	\type{s,t}  &~\coloneqq~\type{f_1..f_n} & \text{where }i\neq j \Longrightarrow \locs{f_i}\cap\locs{f_j}=\varnothing
-\\	\type{f,g}  &~\coloneqq~\type{a(p_1..p_n)}~\mid~\type{f * g}~\mid~\type{f ? g} & \text{where }\locs f\cap\locs g=\varnothing
-\\  \type{p}    &~\coloneqq~\type{+t} \mid \type{-t}
-\end{aligned}
+\begin{array}{lr@{}ll}
+	\text{Computation types}   & \type{s,t}  &~\coloneqq~\type{f_1..f_n} & \text{where }i\neq j \Longrightarrow \locs{f_i}\cap\locs{f_j}=\varnothing
+\\[3pt] \text{Stack types}     & \type{f,g}  &~\coloneqq~\type{a(p_1..p_n)}~\mid~\type{f * g}~\mid~\type{f ? g} & \text{where }\locs f\cap\locs g=\varnothing
+\\[3pt] \text{Polarized types} & \type{p}    &~\coloneqq~\type{+t} \mid \type{-t}
+\end{array}
 \]
 \[
 \locs{a(!p)} = a\qquad \locs{f * g} = \locs{f ? g} = \locs f\,\locs g
 \]
+Duality for stack types:
+\[
+	   \type{-(p_1..p_n)}~=~\type{-p_1..-p_n}
+\qquad \type{-(+t)}~=~\type{-t}
+\qquad \type{-(-t)}~=~\type{+t}
+\]
+Duality for computation types:
+\[
+\begin{array}{r@{}l}
+	    \type{f_1*f_2}\isdual\type{g_1?g_2} &~\iff~\type{f_1}\isdual\type{g_1}~\wedge~ \type{f_2}\isdual\type{g_2}
+\\[3pt] \type{f_1?f_2}\isdual\type{g_1*g_2} &~\iff~\type{f_1}\isdual\type{g_1}~\wedge~ \type{f_2}\isdual\type{g_2}
+\\[3pt] \type{a(!p)}  \isdual\type{b(-!p)}
+\end{array}
+\]
+Type notation for communication (send/receive):
+\[
+\begin{array}{r@{}l}
+	\type{a(!p).(f_1..f_n)} &~=~ \type{f_1..(a(!p).f_i)..f_n} \quad \text{if }a\in\locs{f_i}
+\\[3pt]
+  	\type{a(!p).(f*g)}      &~=~ 
+      \left\{\begin{array}{l@{\qquad}l} 
+        \type{(a(!p).f) * g} & \text{if }a\in\locs f \\[3pt]
+        \type{f * (a(!p).g)} & \text{if }a\in\locs g
+      \end{array}\right.
+\\[20pt]
+  	\type{a(!p).(f?g)}      &~=~ 
+      \left\{\begin{array}{ll} 
+        \type{(a(!p).f) ? g} & \text{if }a\in\locs f \\[3pt]
+        \type{f ? (a(!p).g)} & \text{if }a\in\locs g
+      \end{array}\right.
+\\[3pt]
+  \type{a(!p).a(!q)}        &~=~\type{a(!p\,!q)}
+\end{array}
+\]
+Notation for multiple channels:
+\[
+\term{n!a!b.M}~=~\term{na_1b_1..na_nb_n.M} \quad \text{where}~\vec a=a_1\dots a_n~,~\vec b=b_1\dots b_n
+\]
+Typing rules:
+\[
+\begin{array}{lc}
+  \text{Variable} 
+& \infer{\term{G , x:t |- x:t}}{}
+\\ \\
+  \text{Pop}
+& \infer{\term{G |- a<x>.M : a(-s).t }}{\term{G , x:s |- M : t}}
+\\ \\
+  \text{Push}
+& \infer{\term{G |- [N]a.M : t}}{\term{G |- N:s} && \term{G |- M : a(-s).t}}
+\\ \\
+  \text{Send}
+& \infer{\term{G |- a[N].M : a(+s).t}}{\term{G |- N:s} && \term{G |- M:t}}
+\\ \\
+  \text{Skip}
+& \infer{\term{G |- * : \e}}{}
+\\ \\
+  \text{Cut}
+& \infer{\term{G |- n|_f_| |_g_|.(M || N) : s~t}}{\term{G |- M : s~f} && \term{G |- N : g~t} && \type f\isdual\type g}
+\\ \\
+  \text{Tensor}
+& \infer{\term{G |- M || N : s~(f*g)~t}}{\term{G |- M : s~f} && \term{G |- N : g~t}}
+\\ \\
+  \text{Par}
+& \infer{\term{G |- M : (f?g)~t}}{\term{G |- M : f~g~t}}
+\end{array}
+\]
 
+Note we have MLL where base types are stack types $\type{!p}$ (also the objects of the CCC basis of the regular FMC) with copycat terms as axioms:
 \[
-\infer{\term{G , x:t |- x:t}}{}
+	\term{a_1<x_1>.b_1[x_1]..a_n<x_n>.b_n[x_n].* : c(!p)~d(-!p)} \qquad \text{where}~\{a_i,b_i\}=\{c,d\}~\text{for each}~i~.
 \]
-\[
-\infer{\term{G |- a<x>.M : a(-s).t }}{\term{G , x:s |- M : t}}
-\]
-\[
-\infer{\term{G |- [N]a.M : t}}{\term{G |- N:s} && \term{G |- M : a(-s).t}}
-\]
-\[
-\infer{\term{G |- a[N].M : a(+s).t}}{\term{G |- N:s} && \term{G |- M:t}}
-\]
-\[
-\infer{\term{G |- * : \e}}{}
-\]
-\[
-\infer{}{\term{G |- M : s~f} && \term{G |- N : g~t} && \type f\isdual\type g}
-\]
+
 
 %---------------------------------------------------------------------------------------------------- Runnability
 
 \section{Runnability}
 
+\newcommand\run[1]{\llbracket\type{#1}\rrbracket}
+\newcommand\runterm{\run}
+\newcommand\runlocal[2]{\run{#1}^{\type{#2}}}
+\newcommand\runst  [1]{\run{#1}^{\mathsf s}}
+
+\newcommand\meval{\mathrel\Downarrow}
+
+Notation for states communicating: $[N]a\cdot s$, $a[N]\cdot s$, $\nu ab\cdot s$, and $s\|t$:
+\[
+\begin{array}{r@{}ll}
+		[\term N]a\cdot (C~,~S_A~(S)_a~,~X)      &~=~(C~,~S_A~(\term N~S)_a~,~X)   & \text{if}~a\notin|C|
+\\[3pt] a[\term N]\cdot (C~,~S_A~,~\term{M}~|~X) &~=~(C~,~S_A~,~\term{a[N].M}~|~X) & (\text{note: non-deterministic})
+\\[3pt] \nu ab.(C~,~S_A~,~X)                     &~=~(ab~C~,~S_A~,~X)
+\\[3pt] (C~,~S_A~,~X) \| (D~,~T_B~,~Y)           &~=~(C~D~,~S_A~T_B~,~X~|~Y)       & \text{if locations are disjoint}
+\end{array}
+\]
+
+
+Runnability sets $\runterm{t}$ for terms, $\runst{t}$ for states, and $\runlocal{t}{f}$ for states communicating at a given formula $\type f$.
 \[
 \begin{array}{r@{}l}
 		       \runst{t}  &~=~ \left\{\begin{array}{ll} 
@@ -197,14 +265,16 @@ Types:
 \end{array}
 \]
 
-\newcommand\meval{\mathrel\Downarrow}
+Using $\meval$ for machine evaluation.
 
 \begin{lemma}[Upward machine closure]
+\label{lem:upward}
 If $s\meval t$ and $t\in\runst{t}$ then $s\in\runst{t}$.
 \end{lemma}
 
 
 \begin{lemma}[Closure under cut]
+\label{lem:cut}
 If $s\in\runst{f~s}$ and $t\in\runst{g~t}$ where $\type f\isdual\type g$ and $\locs{f~s}\cap\locs{g~t}=\varnothing$, then $\nu\locs f\locs g\cdot (s \| t)\in\runst{s~t}$.
 \end{lemma}
 
@@ -279,32 +349,25 @@ If $\term{G |- M:t}$ then $\term M\in\run{G |- t}$.
 
 
 \begin{proof}
+By induction on the typing derivation.
 \begin{itemize}
 	\item Case: \emph{cut}
 \[
-	\infer{\term{G |- n`{\black\locs f}`{\black\locs g}.M : t}}{\term{G |- M: (f*g)~t} && \type f\isdual\type g}
+	\infer{\term{G |- n|_f_| |_g_|.(M || N) : s~t}}{\term{G |- M : s~f} && \term{G |- N : g~t} && \type f\isdual\type g}
 \]
-Let $\mu\in\runterm{G}$ and $\term{M'}=\term{\mu M}$. We define the following states:
+Let $\mu\in\runterm{G}$, so that by the inductive hypothesis, $\term{\mu M}\in\runterm{s~f}$ and $\term{\mu N}\in\runterm{g~t}$. Let:
 \[
-\begin{array}{r@{}l}
-	r &~=~(\varnothing,(\e)_{\locs t},\term{M'})
-\\	s &~=~(\varnothing,(\e)_{\locs t},\term{n`{\locs f\,\locs g}.M'})
-\\	t &~=~(\locs f\,\locs g,(\e)_{\locs t},\term{M'})
+\begin{array}{r@{}l@{}l}
+ 		r &~=~(\varnothing~,~(\e)_{\locs{s~f}}~,~\term{\mu M}) &~\in~\runst{s~f}
+\\[3pt]	s &~=~(\varnothing~,~(\e)_{\locs{g~t}}~,~\term{\mu N}) &~\in~\runst{g~t}
 \end{array}
-\] 
-The inductive hypothesis gives $\term{M'}\in\runterm{(f*g)~t}$ and so $r\in\runst{(f*g)~t}$. We will show that $t\in\runst t$, which gives $s\in\runst t$ by Lemma~\ref{lem:upwards}, and hence $\term{n`{\locs f\,\locs g}.M'}\in\runterm{t}$ and $\term{n`{\locs f\,\locs g}.M}\in\runterm{G |- t}$. We proceed by induction on the total number of elements at the locations of $\type{(f*g)~t}$.
-
-If $\type{(f*g)~t}$ is empty, i.e.\ 
-
-We have $r\in\runlocal{(f*g)~t}{h}$ for some $\type h$ in $\type {(f*g)~t}$. This gives are two cases:
-\begin{itemize}
-	\item $\type h$ is in $\type t$. By induction on $\type h$ we show that if $\type h$ is a subformula of $\type t$ then $t\in\runlocal{t}{h}$. The cases $\type{h}=\type{h_1*h_2}$ and $\type{h}=\type{h_1?h_2}$ are immediate by the inductive hypothesis. The two cases where $\type{h}=\type{a(!p)}$ are as follows. If $\type t=\type{a(-s).t'}$ then given $\term N\in\runterm{s}$, since $[N]a\cdot r\in\runst{t}$ 
+\]
+Then by Lemma~\ref{lem:cut}:
 \[
+	t ~=~ \nu\locs f\locs g\cdot (r \| s) ~=~ (\locs f\locs g~,~(\e)_{\locs{s~f}}~(\e)_{\locs{g~t}}~,~\term{\mu M}~|~\term{\mu N})~\in\runst{s~t}~.
 \]
 \end{itemize}
-
-\end{itemize}
-
+Let $\term P=\term{n|_f_| |_g_|.(M || N)}$; then by Lemma~\ref{lem:upward}, since $(\varnothing,(\e)_{\locs{s~t}},\term{\mu P})\meval t$ we have $\term{\mu P}\in\runterm{s~t}$, as required.
 \end{proof}
 
 
